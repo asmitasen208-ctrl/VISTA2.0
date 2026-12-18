@@ -142,6 +142,12 @@
             background: rgba(8, 10, 24, 0.64);
         }
 
+        .scanner-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
         .mode-button {
             border: 0;
             border-radius: 8px;
@@ -160,6 +166,22 @@
             box-shadow: 0 6px 18px rgba(77, 140, 255, 0.18);
         }
 
+        .camera-switch {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 11px;
+            color: var(--text);
+            background: rgba(8, 10, 24, 0.64);
+            cursor: pointer;
+            font: inherit;
+            font-size: 0.78rem;
+        }
+
+        .camera-switch:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
         #reader {
             display: grid;
             min-height: 320px;
@@ -174,12 +196,16 @@
 
         #reader video {
             display: block;
-            width: 100% !important;
+            width: auto !important;
             height: auto !important;
+            max-width: 100%;
             max-height: 420px;
             margin: auto;
             border-radius: 14px;
             object-fit: contain;
+        }
+
+        #reader.front-camera video {
             transform: scaleX(-1);
         }
 
@@ -484,6 +510,14 @@
                 width: 100%;
             }
 
+            .scanner-controls {
+                width: 100%;
+            }
+
+            .scanner-controls .mode-switch {
+                flex: 1;
+            }
+
             #reader,
             .image-pane,
             .drop-zone {
@@ -517,9 +551,12 @@
             <section class="panel scanner-panel" aria-label="QR scanner">
                 <div class="scanner-toolbar">
                     <h2>Receive frames</h2>
-                    <div class="mode-switch" role="tablist" aria-label="Scanning mode">
-                        <button class="mode-button active" id="camera-mode" type="button" role="tab" aria-selected="true">Camera</button>
-                        <button class="mode-button" id="image-mode" type="button" role="tab" aria-selected="false">Image</button>
+                    <div class="scanner-controls">
+                        <div class="mode-switch" role="tablist" aria-label="Scanning mode">
+                            <button class="mode-button active" id="camera-mode" type="button" role="tab" aria-selected="true">Camera</button>
+                            <button class="mode-button" id="image-mode" type="button" role="tab" aria-selected="false">Image</button>
+                        </div>
+                        <button class="camera-switch" id="camera-switch" type="button" aria-label="Switch to front camera">Use front camera</button>
                     </div>
                 </div>
 
@@ -580,6 +617,7 @@
         let expectedSession = "";
         let liveScanner = null;
         let imageScanner = null;
+        let cameraFacingMode = "environment";
         let cameraStarting = false;
         let toastTimer = null;
         let lastDuplicateToast = 0;
@@ -589,6 +627,7 @@
             imagePane: document.getElementById("image-pane"),
             cameraMode: document.getElementById("camera-mode"),
             imageMode: document.getElementById("image-mode"),
+            cameraSwitch: document.getElementById("camera-switch"),
             fileInput: document.getElementById("file-input"),
             dropZone: document.getElementById("drop-zone"),
             status: document.getElementById("status"),
@@ -790,9 +829,17 @@
             }
         }
 
+        function updateCameraSwitch() {
+            const nextCamera = cameraFacingMode === "environment" ? "front" : "rear";
+            elements.cameraSwitch.textContent = `Use ${nextCamera} camera`;
+            elements.cameraSwitch.setAttribute("aria-label", `Switch to ${nextCamera} camera`);
+        }
+
         async function startCamera() {
             if (cameraStarting) return;
             cameraStarting = true;
+            elements.cameraSwitch.disabled = true;
+            elements.reader.classList.toggle("front-camera", cameraFacingMode === "user");
 
             try {
                 if (typeof Html5Qrcode === "undefined") {
@@ -803,7 +850,7 @@
                 elements.reader.innerHTML = "";
                 liveScanner = new Html5Qrcode("reader");
                 await liveScanner.start(
-                    { facingMode: "environment" },
+                    { facingMode: cameraFacingMode },
                     { fps: 8, qrbox: (width, height) => {
                         const size = Math.floor(Math.min(width, height) * 0.72);
                         return { width: size, height: size };
@@ -823,7 +870,16 @@
                 showToast(message, true);
             } finally {
                 cameraStarting = false;
+                elements.cameraSwitch.disabled = elements.reader.style.display === "none";
+                updateCameraSwitch();
             }
+        }
+
+        async function switchCamera() {
+            if (cameraStarting) return;
+            cameraFacingMode = cameraFacingMode === "environment" ? "user" : "environment";
+            updateCameraSwitch();
+            await startCamera();
         }
 
         async function switchToCamera() {
@@ -832,6 +888,7 @@
             elements.imageMode.classList.remove("active");
             elements.imageMode.setAttribute("aria-selected", "false");
             elements.reader.style.display = "block";
+            elements.cameraSwitch.disabled = false;
             elements.imagePane.classList.remove("active");
             await startCamera();
         }
@@ -842,6 +899,7 @@
             elements.cameraMode.classList.remove("active");
             elements.cameraMode.setAttribute("aria-selected", "false");
             elements.reader.style.display = "none";
+            elements.cameraSwitch.disabled = true;
             elements.imagePane.classList.add("active");
             await stopLiveScanner();
             setTopStatus("Image scan");
@@ -892,6 +950,7 @@
         elements.reset.addEventListener("click", resetTransfer);
         elements.cameraMode.addEventListener("click", switchToCamera);
         elements.imageMode.addEventListener("click", switchToImage);
+        elements.cameraSwitch.addEventListener("click", switchCamera);
         elements.fileInput.addEventListener("change", event => scanImageFile(event.target.files[0]));
 
         ["dragenter", "dragover"].forEach(type => {
