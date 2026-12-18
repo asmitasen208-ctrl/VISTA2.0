@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f8f6ff">
+    <title>VISTA 2.0 - Offline File Sender</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            color-scheme: light;
+            --background: #f7f5fc;
+            --surface: rgba(255, 255, 255, 0.74);
+            --surface-strong: #fff;
+            --surface-soft: rgba(246, 243, 253, 0.82);
+            --border: rgba(118, 102, 158, 0.16);
+            --text: #29263d;
+            --muted: #77738c;
+            --blue: #9bd8f1;
+            --purple: #aa91ed;
+            --lavender: #c7b5fb;
+            --mint: #a5e5d0;
+            --peach: #ffc9ad;
+            --rose: #f5b5cf;
+            --danger: #d65b7b;
+            --success: #258f76;
+            --shadow: 0 24px 70px rgba(75, 58, 117, 0.11);
+        }
+
+        [data-theme="dark"] {
+            color-scheme: dark;
+            --background: #11111d;
+            --surface: rgba(29, 27, 45, 0.78);
+            --surface-strong: #242137;
+            --surface-soft: rgba(20, 19, 34, 0.78);
+            --border: rgba(206, 194, 242, 0.15);
+            --text: #f5f1ff;
+            --muted: #aaa4c1;
+            --blue: #86c9ed;
+            --purple: #b59df2;
+            --lavender: #bdaaf1;
+            --mint: #83d8c0;
+            --peach: #f2b99f;
+            --rose: #e9a6c2;
+            --danger: #ff9aaf;
+            --success: #83e0c3;
+            --shadow: 0 26px 72px rgba(0, 0, 0, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            color: var(--text);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background:
+                radial-gradient(ellipse at 9% 12%, rgba(199, 181, 251, 0.38), transparent 29rem),
+                radial-gradient(ellipse at 91% 18%, rgba(165, 229, 208, 0.3), transparent 25rem),
+                radial-gradient(ellipse at 72% 91%, rgba(245, 181, 207, 0.25), transparent 27rem),
+                var(--background);
+            transition: color 220ms ease, background-color 220ms ease;
+        }
+
+        [data-theme="dark"] body {
+            background:
+                radial-gradient(ellipse at 9% 12%, rgba(126, 98, 190, 0.2), transparent 29rem),
+                radial-gradient(ellipse at 91% 18%, rgba(74, 151, 139, 0.14), transparent 25rem),
+                radial-gradient(ellipse at 72% 91%, rgba(169, 91, 131, 0.14), transparent 27rem),
+                var(--background);
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        button:focus-visible,
+        a:focus-visible,
+        input:focus-visible {
+            outline: 3px solid rgba(161, 133, 231, 0.56);
+            outline-offset: 3px;
+        }
+
+        .shell {
+            width: min(1160px, calc(100% - 40px));
+            margin: 0 auto;
+            padding: 30px 0 48px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .brand-mark {
+            display: grid;
+            width: 48px;
+            height: 48px;
+            place-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 17px;
+            background: linear-gradient(145deg, #d4c5ff 1%, #c4e9f4 52%, #b8ead8 100%);
+            box-shadow: 0 8px 22px rgba(137, 112, 195, 0.19), inset 0 1px rgba(255, 255, 255, 0.8);
+        }
+
+        .brand-mark svg {
+            width: 29px;
+            height: 29px;
+            filter: drop-shadow(0 2px 3px rgba(83, 68, 128, 0.2));
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(1.2rem, 3vw, 1.48rem);
+            font-weight: 760;
+            letter-spacing: -0.055em;
+        }
+
+        .subtitle {
+            margin: 3px 0 0;
+            color: var(--muted);
+            font-size: 0.79rem;
+            letter-spacing: 0.015em;
+        }
+
+        .topbar-tools {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .theme-toggle,
+        .receiver-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 39px;
+            padding: 0 13px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            color: var(--muted);
+            background: var(--surface);
+            box-shadow: 0 5px 16px rgba(78, 64, 117, 0.05);
+            cursor: pointer;
+            font-size: 0.76rem;
+            text-decoration: none;
+            transition: 180ms ease;
+        }
+
+        .theme-toggle:hover,
+        .receiver-link:hover {
+            color: var(--text);
+            border-color: rgba(170, 145, 237, 0.48);
+            transform: translateY(-1px);
+        }
+
+        .theme-icon {
+            font-size: 1rem;
+            line-height: 1;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.18fr) minmax(320px, 0.82fr);
+            align-items: stretch;
+            gap: 20px;
+        }
+
+        .panel {
+            min-width: 0;
+            border: 1px solid var(--border);
+            border-radius: 25px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+        }
+
+        .workspace,
+        .details {
+            padding: 22px;
+        }
+
+        .workspace-heading {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            margin: 0 0 17px;
+        }
+
+        .eyebrow {
+            display: inline-block;
+            margin-bottom: 8px;
+            color: #9180bd;
+            font-size: 0.66rem;
+            font-weight: 760;
+            letter-spacing: 0.16em;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 1.08rem;
+            font-weight: 720;
+            letter-spacing: -0.035em;
+        }
+
+        .workspace-heading p {
+            margin: 6px 0 0;
+            color: var(--muted);
+            font-size: 0.79rem;
+            line-height: 1.5;
+        }
+
+        .signal-mark {
+            display: grid;
+            width: 38px;
+            height: 38px;
+            flex: 0 0 auto;
+            place-items: center;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            color: #8d7cba;
+            background: linear-gradient(145deg, rgba(199, 181, 251, 0.35), rgba(155, 216, 241, 0.25), rgba(165, 229, 208, 0.3));
+        }
+
+        .signal-mark svg {
+            width: 19px;
+            height: 19px;
+        }
+
+        .drop-zone {
+            position: relative;
+            min-height: 122px;
+            padding: 17px;
+            border: 1px dashed rgba(154, 138, 195, 0.42);
+            border-radius: 17px;
+            background:
+                radial-gradient(ellipse at 10% 20%, rgba(199, 181, 251, 0.17), transparent 60%),
+                var(--surface-soft);
+            transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+        }
+
+        .drop-zone.dragging {
+            border-color: #9c83d6;
+            background: rgba(186, 168, 237, 0.16);
+            transform: scale(1.006);
+        }
+
+        .drop-empty {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .upload-icon,
+        .file-icon {
+            display: grid;
+            width: 46px;
+            height: 46px;
+            flex: 0 0 auto;
+            place-items: center;
+            border: 1px solid rgba(175, 158, 220, 0.27);
+            border-radius: 15px;
+            color: #8270b8;
+            background: linear-gradient(145deg, rgba(199, 181, 251, 0.4), rgba(155, 216, 241, 0.28), rgba(165, 229, 208, 0.35));
+        }
+
+        .upload-icon svg,
+        .file-icon svg {
+            width: 21px;
+            height: 21px;
+        }
+
+        .drop-copy {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .drop-copy strong,
+        .selected-copy strong {
+            display: block;
+            overflow: hidden;
+            font-size: 0.84rem;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .drop-copy p {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 0.73rem;
+            line-height: 1.45;
+        }
+
+        .browse-button,
+        .replace-button {
+            flex: 0 0 auto;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 11px;
+            color: var(--text);
+            background: var(--surface);
+            cursor: pointer;
+            font-size: 0.72rem;
+            font-weight: 650;
+            transition: 160ms ease;
+        }
+
+        .browse-button:hover,
+        .replace-button:hover {
+            border-color: rgba(170, 145, 237, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .selected-file {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .selected-copy {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .selected-copy span {
+            display: block;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 0.72rem;
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            clip-path: inset(50%);
+        }
+
+        .qr-stage {
+            position: relative;
+            display: flex;
+            min-height: 390px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            overflow: hidden;
+            margin-top: 16px;
+            padding: 14px;
+            border: 1px solid rgba(191, 181, 215, 0.38);
+            border-radius: 20px;
+            background:
+                radial-gradient(ellipse at 50% 47%, rgba(199, 181, 251, 0.22), transparent 46%),
+                linear-gradient(145deg, #f1eff7, #e9edf3);
+            isolation: isolate;
+        }
+
+        [data-theme="dark"] .qr-stage {
+            border-color: rgba(206, 194, 242, 0.16);
+            background:
+                radial-gradient(ellipse at 50% 47%, rgba(154, 132, 208, 0.2), transparent 46%),
+                linear-gradient(145deg, #191827, #171a28);
+        }
+
+        .qr-stage::before {
+            position: absolute;
+            z-index: -1;
+            inset: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.38);
+            border-radius: 14px;
+            content: "";
+            pointer-events: none;
+        }
+
+        .qr-stage.streaming {
+            border-color: rgba(139, 198, 185, 0.55);
+            animation: stage-breathe 2.8s ease-in-out infinite;
+        }
+
+        .qr-stage-top,
+        .qr-stage-bottom {
+            z-index: 1;
+            display: flex;
+            width: 100%;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .stage-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: var(--muted);
+            font-size: 0.65rem;
+            font-weight: 720;
+            letter-spacing: 0.12em;
+        }
+
+        .stage-label .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #b6adc9;
+        }
+
+        .qr-stage.streaming .stage-label .status-dot {
+            background: #79c7ab;
+            box-shadow: 0 0 10px rgba(110, 211, 170, 0.7);
+        }
+
+        .fullscreen-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 32px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 0 9px;
+            color: var(--muted);
+            background: var(--surface);
+            cursor: pointer;
+            font-size: 0.68rem;
+            transition: 160ms ease;
+        }
+
+        .fullscreen-button:hover:not(:disabled) {
+            color: var(--text);
+            border-color: rgba(170, 145, 237, 0.48);
+        }
+
+        .fullscreen-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+
+        .fullscreen-button svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .qr-placeholder {
+            display: grid;
+            flex: 1;
+            place-items: center;
+            align-content: center;
+            gap: 8px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .placeholder-cube {
+            position: relative;
+            display: grid;
+            width: 110px;
+            height: 110px;
+            place-items: center;
+            margin-bottom: 2px;
+        }
+
+        .placeholder-cube::before,
+        .placeholder-cube::after {
+            position: absolute;
+            width: 102px;
+            height: 35px;
+            border: 1px solid rgba(160, 142, 212, 0.31);
+            border-radius: 50%;
+            content: "";
+            transform: rotate(-24deg);
+        }
+
+        .placeholder-cube::after {
+            border-color: rgba(131, 198, 208, 0.34);
+            transform: rotate(33deg);
+        }
+
+        .data-cube {
+            position: relative;
+            z-index: 1;
+            width: 78px;
+            height: 78px;
+            animation: cube-float 4.8s ease-in-out infinite;
+            filter: drop-shadow(0 8px 12px rgba(135, 112, 191, 0.2));
+        }
+
+        .cube-face {
+            fill: url("#cubeFill");
+            stroke: rgba(255, 255, 255, 0.94);
+            stroke-width: 1.3;
+            stroke-linejoin: round;
+        }
+
+        .cube-line {
+            fill: none;
+            stroke: rgba(116, 105, 166, 0.65);
+            stroke-width: 1.25;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        [data-theme="dark"] .cube-line {
+            stroke: rgba(230, 219, 255, 0.72);
+        }
+
+        .qr-placeholder strong {
+            margin-top: 3px;
+            font-size: 0.84rem;
+        }
+
+        .qr-placeholder span {
+            max-width: 230px;
+            color: var(--muted);
+            font-size: 0.72rem;
+            line-height: 1.45;
+        }
+
+        .qr-canvas {
+            display: block;
+            width: min(100%, 340px);
+            height: auto;
+            max-height: 330px;
+            flex: 1;
+            align-self: center;
+            margin: auto;
+            border: 8px solid #fff;
+            border-radius: 9px;
+            background: #fff;
+            box-shadow: 0 13px 30px rgba(39, 31, 64, 0.16);
+            image-rendering: pixelated;
+        }
+
+        .qr-canvas[hidden],
+        .qr-placeholder[hidden],
+        .selected-file[hidden],
+        .drop-empty[hidden] {
+            display: none;
+        }
+
+        .frame-chip {
+            padding: 6px 9px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            color: var(--muted);
+            background: var(--surface);
+            font-size: 0.68rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .frame-chip strong {
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .details {
+            display: flex;
+            flex-direction: column;
+            gap: 17px;
+        }
+
+        .details-heading h2 {
+            margin: 0;
+            font-size: 1.08rem;
+            font-weight: 720;
+            letter-spacing: -0.035em;
+        }
+
+        .details-heading .eyebrow {
+            margin-bottom: 7px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+        }
+
+        .info-card {
+            min-width: 0;
+            padding: 13px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: var(--surface-soft);
+        }
+
+        .info-card span {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--muted);
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+        }
+
+        .info-card strong {
+            display: block;
+            overflow: hidden;
+            font-size: 0.84rem;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .progress-section,
+        .speed-section {
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: var(--surface-soft);
+        }
+
+        .progress-heading,
+        .speed-heading {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 11px;
+        }
+
+        .progress-heading span:first-child,
+        .speed-heading span:first-child {
+            color: var(--muted);
+            font-size: 0.77rem;
+        }
+
+        #frame-position-value,
+        #speed-value {
+            font-size: 0.78rem;
+            font-weight: 720;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .progress-track {
+            height: 8px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: rgba(143, 132, 174, 0.14);
+        }
+
+        #frame-progress {
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--lavender), var(--blue) 47%, var(--mint));
+            box-shadow: 0 0 17px rgba(135, 202, 220, 0.4);
+            transition: width 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .speed-control {
+            width: 100%;
+            height: 6px;
+            margin: 4px 0 0;
+            border-radius: 99px;
+            accent-color: #a38be1;
+            cursor: pointer;
+        }
+
+        .speed-scale {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+            color: var(--muted);
+            font-size: 0.64rem;
+        }
+
+        #status {
+            min-height: 48px;
+            margin: 0;
+            padding: 12px 13px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: var(--muted);
+            background: var(--surface-soft);
+            font-size: 0.77rem;
+            line-height: 1.55;
+        }
+
+        #status.error {
+            border-color: rgba(214, 91, 123, 0.34);
+            color: var(--danger);
+        }
+
+        #status.success {
+            border-color: rgba(76, 171, 142, 0.3);
+            color: var(--success);
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr 1fr;
+            gap: 8px;
+        }
+
+        .action-button {
+            min-height: 43px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.74rem;
+            font-weight: 720;
+            transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease, opacity 180ms ease;
+        }
+
+        .action-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.46;
+        }
+
+        #start {
+            color: #38304f;
+            background: linear-gradient(110deg, #d6c6ff, #c6e7f2 54%, #bfe9d7);
+            box-shadow: 0 8px 20px rgba(133, 111, 186, 0.16), inset 0 1px rgba(255, 255, 255, 0.8);
+        }
+
+        #start:not(:disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 25px rgba(133, 111, 186, 0.23), inset 0 1px rgba(255, 255, 255, 0.8);
+        }
+
+        #pause,
+        #restart {
+            border-color: var(--border);
+            color: var(--muted);
+            background: var(--surface-soft);
+        }
+
+        #pause:not(:disabled):hover,
+        #restart:not(:disabled):hover {
+            color: var(--text);
+            border-color: rgba(170, 145, 237, 0.48);
+            transform: translateY(-1px);
+        }
+
+        .privacy-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            margin-top: auto;
+            padding: 12px;
+            border: 1px solid rgba(130, 192, 172, 0.24);
+            border-radius: 13px;
+            color: var(--muted);
+            background: rgba(165, 229, 208, 0.1);
+            font-size: 0.7rem;
+            line-height: 1.5;
+        }
+
+        .privacy-note svg {
+            width: 16px;
+            height: 16px;
+            flex: 0 0 auto;
+            margin-top: 1px;
+            color: var(--success);
+        }
+
+        .receiver-hint {
+            margin: -7px 0 0;
+            color: var(--muted);
+            font-size: 0.7rem;
+            line-height: 1.45;
+            text-align: center;
+        }
+
+        .receiver-hint a {
+            color: #8977bc;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .receiver-hint a:hover {
+            text-decoration: underline;
+        }
+
+        .qr-stage:fullscreen {
+            width: 100vw;
+            height: 100vh;
+            min-height: 100vh;
+            justify-content: center;
+            gap: 24px;
+            border: 0;
+            border-radius: 0;
+            padding: 24px;
+            background:
+                radial-gradient(ellipse at 50% 45%, rgba(199, 181, 251, 0.24), transparent 45%),
+                var(--background);
+        }
+
+        .qr-stage:fullscreen .qr-stage-top,
+        .qr-stage:fullscreen .qr-stage-bottom {
+            width: min(640px, 100%);
+        }
+
+        .qr-stage:fullscreen .qr-canvas {
+            width: min(68vmin, 620px);
+            max-height: min(68vmin, 620px);
+            flex: 0 1 auto;
+        }
+
+        .qr-stage:fullscreen .qr-placeholder {
+            flex: 1;
+        }
+
+        @keyframes cube-float {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-6px) rotate(2deg); }
+        }
+
+        @keyframes stage-breathe {
+            0%, 100% { box-shadow: var(--shadow), 0 0 0 rgba(132, 207, 181, 0); }
+            50% { box-shadow: var(--shadow), 0 0 22px rgba(132, 207, 181, 0.2); }
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .details {
+                min-height: 0;
+            }
+
+            .privacy-note {
+                margin-top: 0;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .shell {
+                width: calc(100% - 22px);
+                padding-top: 16px;
+                padding-bottom: 26px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                margin-bottom: 16px;
+            }
+
+            .brand {
+                gap: 10px;
+            }
+
+            .brand-mark {
+                width: 42px;
+                height: 42px;
+                border-radius: 14px;
+            }
+
+            .brand-mark svg {
+                width: 26px;
+                height: 26px;
+            }
+
+            .subtitle {
+                font-size: 0.73rem;
+            }
+
+            .topbar-tools {
+                gap: 6px;
+            }
+
+            .theme-toggle {
+                width: 38px;
+                min-height: 38px;
+                padding: 0;
+            }
+
+            .theme-toggle span:last-child,
+            .receiver-link span {
+                display: none;
+            }
+
+            .receiver-link {
+                width: 38px;
+                min-height: 38px;
+                padding: 0;
+            }
+
+            .workspace,
+            .details {
+                padding: 15px;
+                border-radius: 21px;
+            }
+
+            .workspace-heading {
+                margin-bottom: 13px;
+            }
+
+            .drop-zone {
+                min-height: 112px;
+                padding: 13px;
+            }
+
+            .drop-empty {
+                gap: 10px;
+            }
+
+            .upload-icon,
+            .file-icon {
+                width: 40px;
+                height: 40px;
+            }
+
+            .browse-button,
+            .replace-button {
+                padding: 8px;
+                font-size: 0.67rem;
+            }
+
+            .qr-stage {
+                min-height: 330px;
+                margin-top: 12px;
+                padding: 12px;
+            }
+
+            .qr-canvas {
+                width: min(100%, 290px);
+                max-height: 280px;
+                border-width: 6px;
+            }
+
+            .details {
+                gap: 13px;
+            }
+
+            .actions {
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 6px;
+            }
+
+            .action-button {
+                min-height: 42px;
+                font-size: 0.68rem;
+            }
+
+            .qr-stage:fullscreen {
+                padding: 16px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" fill="none">
+                        <path d="M5 7.5 13.2 24h2L10.1 7.5H5Z" fill="#7564A8"/>
+                        <path d="M15.1 24h2L27 7.5h-5.2L15.1 24Z" fill="#687FA7"/>
+                        <path d="m11.8 7.5 4.3 8.6 4.7-8.6h-3.1l-1.6 3.2-1.5-3.2h-2.8Z" fill="#fff" fill-opacity=".92"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>VISTA 2.0</h1>
+                    <p class="subtitle">Offline File Sender</p>
+                </div>
+            </div>
+            <div class="topbar-tools">
+                <a class="receiver-link" href="./receiver.html" target="_blank" rel="noopener">
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M3.5 5.5h13v9h-13z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                        <path d="m4.5 6.5 5.5 4.3 5.5-4.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Open receiver</span>
+                </a>
+                <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">
+                    <span class="theme-icon" id="theme-icon" aria-hidden="true">☾</span>
+                    <span id="theme-label">Dark theme</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="grid">
+            <section class="panel workspace" aria-label="File and QR stream">
+                <div class="workspace-heading">
+                    <div>
+                        <span class="eyebrow">OPTICAL LINK · 01</span>
+                        <h2>Send a file</h2>
+                        <p>Turn a file into a stream of scannable frames.</p>
+                    </div>
+                    <div class="signal-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <path d="M4 9a12 12 0 0 1 16 0M7 12a7.5 7.5 0 0 1 10 0m-7 3a3 3 0 0 1 4 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                            <circle cx="12" cy="18" r="1.4" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="drop-zone" id="drop-zone">
+                    <div class="drop-empty" id="drop-empty">
+                        <div class="upload-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v4A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div class="drop-copy">
+                            <strong>Drop a file to begin</strong>
+                            <p>PDF, images, TXT or ZIP. Files stay on this device.</p>
+                        </div>
+                        <button class="browse-button" id="choose-file" type="button">Browse</button>
+                    </div>
+                    <div class="selected-file" id="selected-file" hidden>
+                        <div class="file-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <path d="M6 3.75h7l5 5v11.5H6a1.25 1.25 0 0 1-1.25-1.25V5A1.25 1.25 0 0 1 6 3.75Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                                <path d="M13 4v5h5M8 13h8m-8 3h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div class="selected-copy">
+                            <strong id="selected-name">No file selected</strong>
+                            <span id="selected-size">—</span>
+                        </div>
+                        <button class="replace-button" id="replace-file" type="button">Replace</button>
+                    </div>
+                    <input class="visually-hidden" id="file-input" type="file" accept=".pdf,.txt,.zip,image/*,application/pdf,text/plain,application/zip,application/x-zip-compressed" tabindex="-1" aria-hidden="true">
+                </div>
+
+                <div class="qr-stage" id="qr-stage" aria-label="QR frame display">
+                    <div class="qr-stage-top">
+                        <span class="stage-label"><i class="status-dot"></i><span id="stage-state">READY TO PREPARE</span></span>
+                        <button class="fullscreen-button" id="fullscreen-button" type="button" disabled>
+                            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                <path d="M7.25 3.75h-3.5v3.5m9-3.5h3.5v3.5m-12.5 5.5v3.5h3.5m9-3.5v3.5h-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <span id="fullscreen-label">Fullscreen</span>
+                        </button>
+                    </div>
+                    <div class="qr-placeholder" id="qr-placeholder">
+                        <div class="placeholder-cube" aria-hidden="true">
+                            <svg class="data-cube" viewBox="0 0 100 100" fill="none">
+                                <defs>
+                                    <linearGradient id="cubeFill" x1="20" y1="13" x2="78" y2="76" gradientUnits="userSpaceOnUse">
+                                        <stop stop-color="#D8CBFF" stop-opacity=".92"/>
+                                        <stop offset=".52" stop-color="#C9EAF2" stop-opacity=".87"/>
+                                        <stop offset="1" stop-color="#BDE8D7" stop-opacity=".94"/>
+                                    </linearGradient>
+                                </defs>
+                                <path class="cube-face" d="M50 10 79 27v36L50 80 21 63V27L50 10Z"/>
+                                <path class="cube-face" d="m50 10 29 17-29 17-29-17L50 10Z"/>
+                                <path class="cube-face" d="M21 27 50 44v36L21 63V27Z"/>
+                                <path class="cube-face" d="M79 27 50 44v36l29-17V27Z"/>
+                                <path class="cube-line" d="M50 10v34m0 0L21 27m29 17 29-17M50 44v36"/>
+                                <circle cx="50" cy="44" r="4" fill="#fff" fill-opacity=".92"/>
+                                <circle cx="50" cy="44" r="8" stroke="#fff" stroke-opacity=".48"/>
+                            </svg>
+                        </div>
+                        <strong>Your QR stream will appear here</strong>
+                        <span>Choose a file to prepare its first frame.</span>
+                    </div>
+                    <canvas class="qr-canvas" id="qr-canvas" width="340" height="340" hidden aria-label="Current VISTA1 QR frame"></canvas>
+                    <div class="qr-stage-bottom">
+                        <span class="stage-label">VISTA1 FRAME</span>
+                        <span class="frame-chip">Frame <strong id="current-frame">0</strong> / <strong id="frame-total">0</strong></span>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="panel details" aria-label="Transfer settings">
+                <div class="details-heading">
+                    <span class="eyebrow">LOCAL TRANSFER</span>
+                    <h2>Stream details</h2>
+                </div>
+
+                <div class="info-grid">
+                    <div class="info-card">
+                        <span>Filename</span>
+                        <strong id="file-name">Not selected</strong>
+                    </div>
+                    <div class="info-card">
+                        <span>File size</span>
+                        <strong id="file-size">—</strong>
+                    </div>
+                    <div class="info-card">
+                        <span>Frame count</span>
+                        <strong id="frame-count">0</strong>
+                    </div>
+                    <div class="info-card">
+                        <span>Chunk limit</span>
+                        <strong>360 bytes</strong>
+                    </div>
+                </div>
+
+                <div class="progress-section">
+                    <div class="progress-heading">
+                        <span>Current frame position</span>
+                        <strong id="frame-position-value">0 / 0</strong>
+                    </div>
+                    <div class="progress-track" id="frame-progress-track" role="progressbar" aria-label="Current frame position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                        <div id="frame-progress"></div>
+                    </div>
+                </div>
+
+                <div class="speed-section">
+                    <div class="speed-heading">
+                        <span>Frame interval</span>
+                        <strong id="speed-value">0.50 s / frame</strong>
+                    </div>
+                    <input class="speed-control" id="speed-control" type="range" min="150" max="1500" step="50" value="500" aria-label="QR frame interval">
+                    <div class="speed-scale" aria-hidden="true"><span>Faster</span><span>Slower</span></div>
+                </div>
+
+                <div class="actions">
+                    <button class="action-button" id="start" type="button" disabled>Start stream</button>
+                    <button class="action-button" id="pause" type="button" disabled>Pause</button>
+                    <button class="action-button" id="restart" type="button" disabled>Restart</button>
+                </div>
+
+                <p id="status" role="status" aria-live="polite">Choose a file to prepare a VISTA1 QR stream.</p>
+
+                <p class="receiver-hint">Ready on the other screen? <a href="./receiver.html" target="_blank" rel="noopener">Open VISTA receiver</a></p>
+
+                <div class="privacy-note">
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M10 2.5 16 5v4.4c0 3.8-2.6 6.4-6 8.1-3.4-1.7-6-4.3-6-8.1V5l6-2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                        <path d="m7.2 9.8 1.8 1.8 3.8-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Your file is read and encoded in this browser. Only the QR frames are shown; file data is not uploaded.</span>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <script>
+        const CHUNK_BYTES = 360;
+        const elements = {
+            themeToggle: document.getElementById("theme-toggle"),
+            themeIcon: document.getElementById("theme-icon"),
+            themeLabel: document.getElementById("theme-label"),
+            dropZone: document.getElementById("drop-zone"),
+            dropEmpty: document.getElementById("drop-empty"),
+            selectedFile: document.getElementById("selected-file"),
+            selectedName: document.getElementById("selected-name"),
+            selectedSize: document.getElementById("selected-size"),
+            chooseFile: document.getElementById("choose-file"),
+            replaceFile: document.getElementById("replace-file"),
+            fileInput: document.getElementById("file-input"),
+            qrStage: document.getElementById("qr-stage"),
+            qrCanvas: document.getElementById("qr-canvas"),
+            qrPlaceholder: document.getElementById("qr-placeholder"),
+            stageState: document.getElementById("stage-state"),
+            fullscreenButton: document.getElementById("fullscreen-button"),
+            fullscreenLabel: document.getElementById("fullscreen-label"),
+            currentFrame: document.getElementById("current-frame"),
+            frameTotal: document.getElementById("frame-total"),
+            fileName: document.getElementById("file-name"),
+            fileSize: document.getElementById("file-size"),
+            frameCount: document.getElementById("frame-count"),
+            framePositionValue: document.getElementById("frame-position-value"),
+            frameProgress: document.getElementById("frame-progress"),
+            frameProgressTrack: document.getElementById("frame-progress-track"),
+            speedControl: document.getElementById("speed-control"),
+            speedValue: document.getElementById("speed-value"),
+            start: document.getElementById("start"),
+            pause: document.getElementById("pause"),
+            restart: document.getElementById("restart"),
+            status: document.getElementById("status")
+        };
+
+        let file = null;
+        let totalFrames = 0;
+        let currentFrame = 0;
+        let selectionGeneration = 0;
+        let streamRunId = 0;
+        let streamTimer = null;
+        let isPrepared = false;
+        let isPreparing = false;
+        let isStreaming = false;
+
+        function setStatus(message, type = "") {
+            elements.status.textContent = message;
+            elements.status.className = type;
+        }
+
+        function setTheme(theme) {
+            const isDark = theme === "dark";
+            document.documentElement.dataset.theme = isDark ? "dark" : "light";
+            elements.themeToggle.setAttribute("aria-pressed", String(isDark));
+            elements.themeToggle.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} theme`);
+            elements.themeIcon.textContent = isDark ? "☀" : "☾";
+            elements.themeLabel.textContent = `${isDark ? "Light" : "Dark"} theme`;
+            document.querySelector('meta[name="theme-color"]').setAttribute("content", isDark ? "#11111d" : "#f8f6ff");
+        }
+
+        function formatBytes(bytes) {
+            if (bytes < 1024) return `${bytes} B`;
+            const units = ["KiB", "MiB", "GiB", "TiB"];
+            let size = bytes;
+            let unitIndex = -1;
+            do {
+                size /= 1024;
+                unitIndex++;
+            } while (size >= 1024 && unitIndex < units.length - 1);
+            return `${size.toFixed(size < 10 ? 2 : 1)} ${units[unitIndex]}`;
+        }
+
+        function isSupportedFile(candidate) {
+            const extension = candidate.name.includes(".")
+                ? candidate.name.split(".").pop().toLowerCase()
+                : "";
+            const imageExtensions = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "avif", "tif", "tiff", "ico", "heic", "heif"];
+            return candidate.type.startsWith("image/")
+                || imageExtensions.includes(extension)
+                || extension === "pdf"
+                || candidate.type === "application/pdf"
+                || extension === "txt"
+                || candidate.type === "text/plain"
+                || extension === "zip"
+                || candidate.type === "application/zip"
+                || candidate.type === "application/x-zip-compressed";
+        }
+
+        function updateControls() {
+            elements.start.disabled = !file || !isPrepared || isPreparing || isStreaming;
+            elements.pause.disabled = !isStreaming;
+            elements.restart.disabled = !file || !isPrepared || isPreparing;
+            elements.fullscreenButton.disabled = !file;
+            elements.qrStage.classList.toggle("streaming", isStreaming);
+            elements.stageState.textContent = isStreaming
+                ? "STREAMING"
+                : isPrepared
+                    ? "FRAME READY"
+                    : file
+                        ? "PREPARING FRAME"
+                        : "READY TO PREPARE";
+        }
+
+        function updateFramePosition() {
+            const percent = totalFrames > 0 ? Math.round((currentFrame / totalFrames) * 100) : 0;
+            elements.currentFrame.textContent = String(currentFrame);
+            elements.framePositionValue.textContent = `${currentFrame} / ${totalFrames}`;
+            elements.frameProgress.style.width = `${percent}%`;
+            elements.frameProgressTrack.setAttribute("aria-valuenow", String(percent));
+        }
+
+        function renderQrCode(payload) {
+            return new Promise((resolve, reject) => {
+                if (typeof window.QRCode !== "function" || !window.QRCode.CorrectLevel) {
+                    reject(new Error("The QR encoder could not load. Check your internet connection and refresh."));
+                    return;
+                }
+
+                const container = document.createElement("div");
+                container.style.position = "fixed";
+                container.style.left = "-10000px";
+                container.style.top = "0";
+                document.body.appendChild(container);
+                try {
+                    new window.QRCode(container, {
+                        text: payload,
+                        width: 340,
+                        height: 340,
+                        colorDark: "#242137",
+                        colorLight: "#ffffff",
+                        correctLevel: window.QRCode.CorrectLevel.M
+                    });
+
+                    const canvas = container.querySelector("canvas");
+                    if (!canvas) {
+                        throw new Error("The browser could not draw a QR frame.");
+                    }
+                    container.remove();
+                    resolve(canvas);
+                } catch (error) {
+                    container.remove();
+                    reject(error);
+                }
+            });
+        }
+
+        async function renderFrame(index, generation, canCommit = () => true) {
+            if (!file || generation !== selectionGeneration) return false;
+
+            const sourceFile = file;
+            const start = (index - 1) * CHUNK_BYTES;
+            const bytes = new Uint8Array(await sourceFile.slice(start, start + CHUNK_BYTES).arrayBuffer());
+            if (generation !== selectionGeneration || !canCommit()) return false;
+            if (bytes.length === 0) {
+                throw new Error(`Frame ${index} has no file data.`);
+            }
+
+            const binary = String.fromCharCode(...bytes);
+            const chunk = btoa(binary);
+            const payload = `VISTA1|${index}|${totalFrames}|${sourceFile.name}|${chunk}`;
+            const qrCanvas = await renderQrCode(payload);
+            if (generation !== selectionGeneration || !canCommit()) return false;
+
+            const context = elements.qrCanvas.getContext("2d");
+            if (!context) {
+                throw new Error("The browser could not draw the QR frame.");
+            }
+            elements.qrCanvas.width = qrCanvas.width;
+            elements.qrCanvas.height = qrCanvas.height;
+            context.clearRect(0, 0, qrCanvas.width, qrCanvas.height);
+            context.drawImage(qrCanvas, 0, 0);
+            elements.qrCanvas.hidden = false;
+            elements.qrPlaceholder.hidden = true;
+            currentFrame = index;
+            isPrepared = true;
+            updateFramePosition();
+            updateControls();
+            return true;
+        }
+
+        function stopTimer() {
+            if (streamTimer !== null) {
+                window.clearTimeout(streamTimer);
+                streamTimer = null;
+            }
+        }
+
+        function scheduleNextFrame(runId) {
+            stopTimer();
+            streamTimer = window.setTimeout(() => {
+                streamTimer = null;
+                advanceStream(runId);
+            }, Number(elements.speedControl.value));
+        }
+
+        async function advanceStream(runId) {
+            if (!isStreaming || runId !== streamRunId) return;
+            const nextFrame = currentFrame >= totalFrames ? 1 : currentFrame + 1;
+            try {
+                const rendered = await renderFrame(
+                    nextFrame,
+                    selectionGeneration,
+                    () => isStreaming && runId === streamRunId
+                );
+                if (!rendered || !isStreaming || runId !== streamRunId) return;
+                setStatus(`Streaming frame ${currentFrame} of ${totalFrames}.`);
+                scheduleNextFrame(runId);
+            } catch (error) {
+                if (runId === streamRunId) {
+                    pauseStream();
+                    setStatus(error.message || "The next QR frame could not be generated.", "error");
+                }
+            }
+        }
+
+        async function handleSelectedFile(candidate) {
+            elements.fileInput.value = "";
+            if (!candidate) return;
+            if (!isSupportedFile(candidate)) {
+                setStatus("Choose a PDF, image, TXT, or ZIP file.", "error");
+                return;
+            }
+            if (candidate.name.includes("|")) {
+                setStatus('This filename contains "|", which the VISTA1 frame format reserves. Rename it and try again.', "error");
+                return;
+            }
+            if (candidate.size === 0) {
+                setStatus("This file is empty and cannot be sent using VISTA1 frames.", "error");
+                return;
+            }
+
+            stopTimer();
+            isStreaming = false;
+            streamRunId++;
+            selectionGeneration++;
+            const generation = selectionGeneration;
+            file = candidate;
+            totalFrames = Math.ceil(file.size / CHUNK_BYTES);
+            currentFrame = 0;
+            isPrepared = false;
+            isPreparing = true;
+            elements.dropEmpty.hidden = true;
+            elements.selectedFile.hidden = false;
+            elements.selectedName.textContent = file.name;
+            elements.selectedSize.textContent = formatBytes(file.size);
+            elements.fileName.textContent = file.name;
+            elements.fileSize.textContent = formatBytes(file.size);
+            elements.frameCount.textContent = String(totalFrames);
+            elements.frameTotal.textContent = String(totalFrames);
+            elements.qrCanvas.hidden = true;
+            elements.qrPlaceholder.hidden = false;
+            updateFramePosition();
+            updateControls();
+            setStatus("Preparing the first QR frame...");
+
+            try {
+                const rendered = await renderFrame(1, generation);
+                if (!rendered || generation !== selectionGeneration) return;
+                setStatus(`${totalFrames} frame${totalFrames === 1 ? "" : "s"} ready. Start the stream when the receiver is ready.`, "success");
+            } catch (error) {
+                if (generation === selectionGeneration) {
+                    setStatus(error.message || "The first QR frame could not be generated.", "error");
+                }
+            } finally {
+                if (generation === selectionGeneration) {
+                    isPreparing = false;
+                    updateControls();
+                }
+            }
+        }
+
+        function startStream() {
+            if (!file || !isPrepared || isPreparing || isStreaming) return;
+            isStreaming = true;
+            const runId = ++streamRunId;
+            updateControls();
+            setStatus(`Streaming frame ${currentFrame} of ${totalFrames}.`);
+            scheduleNextFrame(runId);
+        }
+
+        function pauseStream() {
+            stopTimer();
+            isStreaming = false;
+            isPreparing = false;
+            streamRunId++;
+            updateControls();
+            if (file && isPrepared) {
+                setStatus(`Paused on frame ${currentFrame} of ${totalFrames}.`);
+            }
+        }
+
+        async function restartStream() {
+            if (!file || !isPrepared || isPreparing) return;
+            stopTimer();
+            isStreaming = true;
+            isPreparing = true;
+            const runId = ++streamRunId;
+            const generation = selectionGeneration;
+            updateControls();
+            setStatus("Restarting from frame 1...");
+            try {
+                const rendered = await renderFrame(
+                    1,
+                    generation,
+                    () => isStreaming && runId === streamRunId
+                );
+                if (!rendered || !isStreaming || runId !== streamRunId) return;
+                setStatus(`Streaming frame 1 of ${totalFrames}.`);
+                scheduleNextFrame(runId);
+            } catch (error) {
+                if (runId === streamRunId) {
+                    pauseStream();
+                    setStatus(error.message || "The stream could not restart.", "error");
+                }
+            } finally {
+                if (generation === selectionGeneration && runId === streamRunId) {
+                    isPreparing = false;
+                    updateControls();
+                }
+            }
+        }
+
+        function clearFile() {
+            stopTimer();
+            selectionGeneration++;
+            streamRunId++;
+            file = null;
+            totalFrames = 0;
+            currentFrame = 0;
+            isPrepared = false;
+            isPreparing = false;
+            isStreaming = false;
+            elements.dropEmpty.hidden = false;
+            elements.selectedFile.hidden = true;
+            elements.fileName.textContent = "Not selected";
+            elements.fileSize.textContent = "—";
+            elements.frameCount.textContent = "0";
+            elements.frameTotal.textContent = "0";
+            elements.qrCanvas.hidden = true;
+            elements.qrPlaceholder.hidden = false;
+            updateFramePosition();
+            updateControls();
+            setStatus("Choose a file to prepare a VISTA1 QR stream.");
+        }
+
+        function updateSpeed() {
+            const milliseconds = Number(elements.speedControl.value);
+            elements.speedValue.textContent = `${(milliseconds / 1000).toFixed(2)} s / frame`;
+            if (isStreaming && streamTimer !== null) {
+                scheduleNextFrame(streamRunId);
+            }
+        }
+
+        async function toggleFullscreen() {
+            try {
+                if (document.fullscreenElement === elements.qrStage) {
+                    await document.exitFullscreen();
+                } else if (elements.qrStage.requestFullscreen) {
+                    await elements.qrStage.requestFullscreen();
+                } else {
+                    throw new Error("Fullscreen display is not supported by this browser.");
+                }
+            } catch (error) {
+                setStatus(error.message || "Fullscreen display could not be opened.", "error");
+            }
+        }
+
+        function updateFullscreenButton() {
+            const active = document.fullscreenElement === elements.qrStage;
+            elements.fullscreenLabel.textContent = active ? "Exit fullscreen" : "Fullscreen";
+            elements.fullscreenButton.setAttribute("aria-label", active ? "Exit fullscreen QR display" : "Show QR display fullscreen");
+        }
+
+        elements.themeToggle.addEventListener("click", () => {
+            setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+        });
+        elements.chooseFile.addEventListener("click", () => elements.fileInput.click());
+        elements.replaceFile.addEventListener("click", () => elements.fileInput.click());
+        elements.fileInput.addEventListener("change", event => handleSelectedFile(event.target.files[0]));
+        elements.start.addEventListener("click", startStream);
+        elements.pause.addEventListener("click", pauseStream);
+        elements.restart.addEventListener("click", restartStream);
+        elements.fullscreenButton.addEventListener("click", toggleFullscreen);
+        elements.speedControl.addEventListener("input", updateSpeed);
+        document.addEventListener("fullscreenchange", updateFullscreenButton);
+
+        ["dragenter", "dragover"].forEach(type => {
+            elements.dropZone.addEventListener(type, event => {
+                event.preventDefault();
+                elements.dropZone.classList.add("dragging");
+            });
+        });
+
+        ["dragleave", "drop"].forEach(type => {
+            elements.dropZone.addEventListener(type, event => {
+                event.preventDefault();
+                elements.dropZone.classList.remove("dragging");
+            });
+        });
+
+        elements.dropZone.addEventListener("drop", event => {
+            handleSelectedFile(event.dataTransfer.files[0]);
+        });
+
+        setTheme("light");
+        updateSpeed();
+        updateFramePosition();
+        updateControls();
+        if (typeof window.QRCode !== "function" || !window.QRCode.CorrectLevel) {
+            setStatus("QR encoder could not load. Check your internet connection and refresh.", "error");
+        }
+    </script>
+</body>
+</html>
