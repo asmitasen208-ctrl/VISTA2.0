@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VISTA 2.0 | Optical File Transfer</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  color: #25253e;
+  background: linear-gradient(135deg, #e8dfff, #eef6ff, #c9f3e8);
+  min-height: 100vh;
+}
+header {
+  padding: 24px 6%;
+  font-size: 25px;
+  font-weight: bold;
+}
+.logo {
+  display: inline-block;
+  padding: 10px 17px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #c2b4fd, #a2e9d6);
+}
+main {
+  max-width: 950px;
+  margin: auto;
+  padding: 40px 20px;
+  text-align: center;
+}
+h1 {
+  font-size: clamp(36px, 6vw, 58px);
+  line-height: 1.1;
+  letter-spacing: -2px;
+  margin: 20px 0;
+}
+.subtitle {
+  color: #626579;
+  font-size: 18px;
+  line-height: 1.7;
+  max-width: 650px;
+  margin: auto;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+  margin: 45px 0 30px;
+}
+.card {
+  padding: 35px 24px;
+  background: rgba(255,255,255,.85);
+  border: 1px solid white;
+  border-radius: 26px;
+  box-shadow: 0 15px 40px #68609815;
+  transition: transform .3s, box-shadow .3s;
+}
+.card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 45px #68609830;
+}
+.symbol {
+  font-size: 38px;
+  color: #6555ae;
+}
+.card p {
+  color: #626579;
+  line-height: 1.6;
+  min-height: 50px;
+}
+.button {
+  display: block;
+  padding: 16px;
+  margin-top: 24px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #7562c6, #4e83a7);
+  color: white;
+  font-weight: bold;
+  text-decoration: none;
+}
+.button:hover {
+  filter: brightness(1.1);
+}
+.button:focus-visible {
+  outline: 3px solid #25253e;
+  outline-offset: 4px;
+}
+.note {
+  color: #626579;
+  line-height: 1.7;
+  font-size: 14px;
+}
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #626579;
+  font-size: 14px;
+}
+footer a {
+  color: #59459d;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <span class="logo">V</span> VISTA 2.0
+</header>
+
+<main>
+  <h1>Transfer files<br>through light.</h1>
+
+  <p class="subtitle">
+    Share files between devices using animated QR codes,
+    without uploading your files to a server.
+  </p>
+
+  <section class="cards">
+
+    <div class="card">
+      <div class="symbol">↑</div>
+      <h2>Send a file</h2>
+      <p>Convert your file into a stream of scannable QR codes.</p>
+      <a class="button" href="sender.html">Open Sender</a>
+    </div>
+
+    <div class="card">
+      <div class="symbol">↓</div>
+      <h2>Receive a file</h2>
+      <p>Scan QR frames using your camera and reconstruct the original file.</p>
+      <a class="button" href="receiver.html">Open Receiver</a>
+    </div>
+
+  </section>
+
+  <p class="note">
+    No cables or Bluetooth required.<br>
+    Internet is not required during transfer once both pages
+    and their dependencies have loaded.
+  </p>
+
+</main>
+
+<footer>
+  Developed by Asmita Sen ·
+  <a href="https://github.com/asmitasen208-ctrl/VISTA2.0">
+    View on GitHub
+  </a>
+</footer>
+
+</body>
+</html>
